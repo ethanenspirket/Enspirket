@@ -1,0 +1,1361 @@
+# Restaurant Template Implementation Checklist
+
+## Phase 1: Foundation & Setup
+
+### Step 1: Project Initialization
+- [x] Create Next.js 14 project with App Router
+- [x] Install TypeScript and configure tsconfig.json with strict mode
+- [x] Install and configure Tailwind CSS
+- [x] Create project directory structure:
+  - [x] `app/` directory
+  - [x] `components/` directory
+  - [x] `lib/` directory
+  - [x] `prisma/` directory
+  - [x] `public/images/` directory
+  - [x] `data/` directory
+- [x] Install core dependencies:
+  - [x] `@prisma/client` ^5.x
+  - [x] `prisma` ^5.x
+  - [x] `stripe` ^14.x
+  - [x] `zod` ^3.x
+  - [x] `js-cookie` ^3.x
+  - [x] `jose` (for JWT)
+- [x] Create `.env.example` file with all required variables
+- [x] Create `.env.local` for local development
+- [x] Add `.env.local` to `.gitignore`
+- [x] Configure `package.json` scripts:
+  - [x] `dev`
+  - [x] `build`
+  - [x] `start`
+  - [x] `lint`
+  - [x] `prisma:generate`
+  - [x] `prisma:migrate`
+- [x] Create `app/layout.tsx` with basic HTML structure
+- [x] Create `app/globals.css` with:
+  - [x] Tailwind directives (@tailwind base, components, utilities)
+  - [x] CSS custom properties (--color-primary, --color-accent, --color-bg)
+  - [x] Basic utility classes (.btn-primary, .chip)
+- [x] Test: Run `npm run dev` and verify Next.js loads
+- [x] Test: Verify Tailwind classes work
+- [x] Test: Verify TypeScript compilation has no errors
+
+### Step 2: Prisma Schema Setup
+- [x] Create `prisma/schema.prisma` file
+- [x] Configure datasource for SQLite with DATABASE_URL
+- [x] Configure Prisma client generator
+- [x] Create Order model with fields:
+  - [x] `id` (String, @id, @default(cuid()))
+  - [x] `createdAt` (DateTime, @default(now()))
+  - [x] `updatedAt` (DateTime, @updatedAt)
+  - [x] `status` (OrderStatus enum, @default(PENDING))
+  - [x] `paymentStatus` (PaymentStatus enum, @default(PENDING))
+  - [x] `stripeSessionId` (String?, @unique)
+  - [x] `stripePaymentId` (String?)
+  - [x] `currency` (String)
+  - [x] `subtotal` (Int)
+  - [x] `tax` (Int)
+  - [x] `total` (Int)
+  - [x] `customerName` (String?)
+  - [x] `customerEmail` (String?)
+  - [x] `items` (OrderItem[] relation)
+- [x] Create OrderItem model with fields:
+  - [x] `id` (String, @id, @default(cuid()))
+  - [x] `orderId` (String, foreign key)
+  - [x] `order` (Order relation)
+  - [x] `name` (String)
+  - [x] `unitPrice` (Int)
+  - [x] `quantity` (Int)
+  - [x] `imageUrl` (String?)
+- [x] Create OrderStatus enum (PENDING, PREPARING, COMPLETED)
+- [x] Create PaymentStatus enum (PENDING, PAID, FAILED)
+- [x] Create `lib/prisma.ts` with singleton Prisma client
+- [x] Test: Run `npx prisma generate`
+- [x] Test: Run `npx prisma migrate dev --name init`
+- [x] Test: Verify `prisma/dev.db` file is created
+- [x] Test: Import prisma client and verify TypeScript types work
+
+### Step 3: Configuration Loading Utilities
+- [x] Create `lib/types.ts` with TypeScript types:
+  - [x] `SiteConfig` type (name, tagline, theme, logo, heroImage, contact, hours, menuPreviewIds)
+  - [x] `MenuItem` type (id, category, name, price, desc, image)
+- [x] Create `lib/config.ts`:
+  - [x] Import Node.js fs and path
+  - [x] Create `loadConfig()` function
+  - [x] Add error handling for missing file
+  - [x] Return typed SiteConfig
+- [x] Create `lib/menu.ts`:
+  - [x] Create `loadMenu()` function
+  - [x] Create `listCategories()` function
+  - [x] Add error handling
+- [x] Create `data/restaurant.config.json`:
+  - [x] Add restaurant name
+  - [x] Add tagline
+  - [x] Add theme colors (primary, accent, background)
+  - [x] Add logo path
+  - [x] Add hero image path
+  - [x] Add contact info (phone, email, address, mapEmbed)
+  - [x] Add hours (Mon-Fri, Sat, Sun)
+  - [x] Add menuPreviewIds array
+- [x] Create `data/menu.json`:
+  - [x] Add 2-3 appetizers
+  - [x] Add 2-3 main dishes
+  - [x] Ensure all prices are in cents
+  - [x] Add descriptions and image paths
+- [x] Test: Create test script to call `loadConfig()`
+- [x] Test: Call `loadMenu()` and verify data loads
+- [x] Test: Call `listCategories()` and verify unique categories
+- [x] Test: Try loading with missing files and verify error messages
+- [x] Test: Verify TypeScript type checking works
+
+### Step 4: Layout with Dynamic Theme Injection
+- [x] Update `app/layout.tsx`:
+  - [x] Import `loadConfig` from lib/config
+  - [x] Call `loadConfig()` to get restaurant config
+  - [x] Create `hexToRgb()` helper function
+  - [x] Generate <style> tag with CSS custom properties
+  - [x] Set --color-primary from config.theme.primary
+  - [x] Set --color-accent from config.theme.accent
+  - [x] Set --color-bg from config.theme.background
+  - [x] Add proper HTML structure (html, head, body)
+  - [x] Set page title from config.name
+- [x] Add metadata export with title and description
+- [x] Create temporary `app/page.tsx` with "Coming Soon" message
+- [x] Test: Start dev server and verify page loads
+- [x] Test: Inspect CSS variables in DevTools
+- [x] Test: Verify CSS variables match config.theme values
+- [x] Test: Change theme colors in config and verify updates
+- [x] Test: Add test div with `bg-[rgb(var(--color-primary))]` and verify color
+
+## Phase 2: Core Data Layer
+
+### Step 5: Stripe Client Setup
+- [x] Create `lib/stripe.ts`:
+  - [x] Import Stripe from "stripe" package
+  - [x] Initialize stripe with STRIPE_SECRET_KEY
+  - [x] Add runtime check for STRIPE_SECRET_KEY (via env schema)
+- [x] Create `lib/env.ts`:
+  - [x] Import Zod
+  - [x] Create environment schema
+  - [x] Validate STRIPE_SECRET_KEY (string, starts with "sk_")
+  - [x] Validate STRIPE_WEBHOOK_SECRET (string, starts with "whsec_")
+  - [x] Validate SITE_URL (string, URL format)
+  - [x] Validate DATABASE_URL (string)
+  - [x] Validate ADMIN_KEYS (string)
+  - [x] Validate AUTH_COOKIE_SECRET (string, min 32 chars)
+  - [x] Export validated env object
+- [x] Update `lib/stripe.ts` to use validated env
+- [x] Add Stripe test keys to `.env.local`
+- [x] Test: Import stripe client in test file
+- [x] Test: Call `stripe.products.list()` to verify connection
+- [x] Test: Try with missing env vars and verify errors
+- [x] Test: Verify TypeScript autocomplete for stripe methods
+
+### Step 6: Database Seed Script
+- [x] Create `prisma/seed.ts`:
+  - [x] Import prisma client from lib/prisma
+  - [x] Create async `main()` function
+  - [x] Clear existing orders with `deleteMany`
+  - [x] Create 3 sample orders:
+  - [x] Order 1: PENDING status, PAID payment, 2 items
+  - [x] Order 2: PREPARING status, PAID payment, 1 item
+  - [x] Order 3: COMPLETED status, PAID payment, 3 items
+  - [x] Use realistic prices in cents
+  - [x] Include customer name/email
+  - [x] Log creation results
+  - [x] Add error handling and cleanup
+- [x] Update `package.json` with "prisma:seed" script
+- [x] Test: Run `npm run prisma:seed`
+- [x] Test: Verify 3 orders created in database
+- [x] Test: Use Prisma Studio to view orders (`npx prisma studio`)
+- [x] Test: Verify Order/OrderItem relationships work
+- [x] Test: Run seed multiple times and verify it clears old data
+
+## Phase 3: Public Pages (Static)
+
+### Step 7: Home Page with Hero Section
+- [x] Create `app/(public)/page.tsx`:
+  - [x] Add `export const revalidate = false` for SSG
+  - [x] Import `loadConfig` and `loadMenu`
+  - [x] Load restaurant config
+  - [x] Load menu items
+  - [x] Filter preview items by `menuPreviewIds`
+- [x] Build Hero Section:
+  - [x] Use Next.js Image for background (config.heroImage)
+  - [x] Add overlay with logo
+  - [x] Display restaurant name
+  - [x] Display tagline
+  - [x] Add "Order Now" button linking to /menu
+  - [x] Set height to 320px
+  - [x] Center content
+- [x] Build Three-Column Grid (responsive):
+  - [x] Column 1 - About section with heading and text
+  - [x] Column 2 - Hours & Location with config.hours map
+  - [x] Column 2 - Display config.contact.address
+  - [x] Column 3 - Menu Preview with item thumbnails
+  - [x] Column 3 - Link to full menu
+- [x] Add Tailwind classes: max-w-5xl, mx-auto, responsive grid
+- [x] Test: Navigate to localhost:3000
+- [x] Test: Verify hero image displays
+- [x] Test: Verify hours render from config
+- [x] Test: Verify preview items render
+- [x] Test: Check responsive layout on mobile/desktop
+- [x] Test: Verify "Order Now" link points to /menu
+- [x] Test: Build for production and verify static generation
+
+### Step 8: Menu Page Layout with Data Loading
+- [x] Create `app/(public)/menu/page.tsx`:
+  - [x] Add `export const revalidate = false` for SSG
+  - [x] Import `loadMenu` and `listCategories`
+  - [x] Load menu items
+  - [x] Extract categories
+  - [x] Pass data to client component
+- [x] Create `components/MenuClient.tsx`:
+  - [x] Mark with "use client"
+  - [x] Accept props: items (MenuItem[]), categories (string[])
+  - [x] Set up state: selectedCategory (string | null)
+  - [x] Set up state: selectedDish (MenuItem | null)
+  - [x] Render heading "Our Menu"
+  - [x] Add placeholder for category chips
+  - [x] Add placeholder for menu grid
+  - [x] Display count of items
+  - [x] Filter items based on selectedCategory
+- [x] Import MenuClient in menu/page.tsx
+- [x] Test: Navigate to /menu
+- [x] Test: Verify page loads with item count
+- [x] Test: Check React DevTools for state initialization
+- [x] Test: Build and verify SSG works
+
+### Step 9: Category Filter Chips Component
+- [x] Create `components/CategoryChips.tsx`:
+  - [x] Mark with "use client"
+  - [x] Define props: categories, selected, onSelect
+  - [x] Render container with horizontal scroll
+  - [x] Add "All" chip
+  - [x] Map over categories to create chips
+  - [x] Apply active styling (bg-black text-white)
+  - [x] Apply inactive styling (border-gray-300)
+  - [x] Add onClick handlers calling onSelect
+- [x] Update `components/MenuClient.tsx`:
+  - [x] Import CategoryChips
+  - [x] Replace category placeholder with CategoryChips
+  - [x] Pass categories, selectedCategory, and update handler
+- [x] Test: Load /menu and verify chips render
+- [x] Test: Click "All" and verify state updates
+- [x] Test: Click category chip and verify state updates
+- [x] Test: Verify active chip styling
+- [x] Test: Check horizontal scroll on mobile
+- [x] Test: Verify only one chip active at a time
+
+### Step 10: Menu Grid Component
+- [x] Create `components/MenuGrid.tsx`:
+  - [x] Mark with "use client"
+  - [x] Define props: items, onDishClick
+  - [x] Create responsive grid (1/2/3 cols)
+  - [x] Map over items to create cards
+  - [x] Each card shows: image, name, description, price
+  - [x] Use Next.js Image component
+  - [x] Create `formatPrice(cents)` helper function
+  - [x] Add card styling: rounded-xl, border, hover:shadow-lg
+  - [x] Add onClick handler to call onDishClick
+- [x] Update `components/MenuClient.tsx`:
+  - [x] Import MenuGrid
+  - [x] Replace grid placeholder with MenuGrid
+  - [x] Pass filtered items
+  - [x] Add click handler (console.log for now)
+- [x] Test: Verify grid displays all items when "All" selected
+- [x] Test: Click category and verify grid filters
+- [x] Test: Check responsive layout (mobile/tablet/desktop)
+- [x] Test: Verify images load correctly
+- [x] Test: Verify hover effects work
+- [x] Test: Click card and check console.log
+- [x] Test: Verify prices format correctly ($X.XX)
+
+### Step 11: Dish Modal Component
+- [x] Create `components/DishModal.tsx`:
+  - [x] Mark with "use client"
+  - [x] Define props: dish, onClose, onAddToCart
+  - [x] Return null if dish is null
+  - [x] Create fixed overlay (bg-black/50)
+  - [x] Create centered modal card (max-w-md)
+  - [x] Add close button (X icon)
+  - [x] Display large dish image
+  - [x] Display dish name (text-2xl, font-bold)
+  - [x] Display full description
+  - [x] Display formatted price (text-xl)
+  - [x] Create quantity selector (-, input, +)
+  - [x] Add state for quantity (starts at 1, min 1, max 99)
+  - [x] Add "Add to Cart" button (full width)
+  - [x] Handle overlay click to close
+  - [x] Handle X button click to close
+  - [x] Handle quantity +/- buttons
+  - [x] Handle Add to Cart button (call onAddToCart, close modal)
+- [x] Update `components/MenuClient.tsx`:
+  - [x] Import DishModal
+  - [x] Add selectedDish state
+  - [x] MenuGrid onClick sets selectedDish
+  - [x] Render DishModal with props
+  - [x] onAddToCart console.logs for now
+- [x] Test: Click menu item and verify modal opens
+- [x] Test: Verify all dish details display
+- [x] Test: Increment/decrement quantity
+- [x] Test: Verify quantity can't go below 1
+- [x] Test: Click overlay to close
+- [x] Test: Click X button to close
+- [x] Test: Click "Add to Cart" and verify console.log
+- [x] Test: Press ESC key to close modal
+- [x] Test: Verify modal is scrollable if content is tall
+
+### Step 12: Cart State Management Hook
+- [x] Create `lib/hooks/useCart.ts`:
+  - [x] Add "use client" comment
+  - [x] Define CartItem type (id, name, price, quantity, image)
+  - [x] Create useCart hook
+  - [x] Add useState for items
+  - [x] Add useEffect to load from localStorage on mount
+  - [x] Add useEffect to save to localStorage when items change
+  - [x] Use key: "restaurant-cart"
+  - [x] Implement addItem function (increment if exists, else add)
+  - [x] Implement updateQuantity function
+  - [x] Implement removeItem function
+  - [x] Implement clearCart function
+  - [x] Compute total (reduce items to sum)
+  - [x] Handle SSR: check typeof window !== "undefined"
+  - [x] Return: items, addItem, updateQuantity, removeItem, clearCart, total
+- [x] Test: Create test component using useCart
+- [x] Test: Add items and verify in items array
+- [x] Test: Check localStorage in browser
+- [x] Test: Refresh page and verify cart loads
+- [x] Test: Update quantity and verify localStorage updates
+- [x] Test: Remove item and verify deletion
+- [x] Test: Clear cart and verify localStorage emptied
+- [x] Test: Verify total calculates correctly
+
+### Step 13: Cart Page Implementation
+- [x] Create `app/(public)/cart/page.tsx` (static shell)
+- [x] Create `components/CartPage.tsx`:
+  - [x] Mark with "use client"
+  - [x] Import and use useCart hook
+  - [x] Get items, updateQuantity, removeItem, total
+  - [x] Render heading "Your Cart"
+  - [x] If empty: show empty message and "Browse Menu" link
+  - [x] If has items:
+  - [x] List each item with image thumbnail (64x64)
+  - [x] Show name and price
+  - [x] Add quantity selector (-, input, +)
+  - [x] Add remove button (trash icon or X)
+  - [x] Show subtotal row
+  - [x] Show tax row (0 for now)
+  - [x] Show total row (bold, large)
+  - [x] Add "Checkout" button (full width, primary)
+  - [x] Handle quantity change (call updateQuantity)
+  - [x] Handle remove (call removeItem with confirmation)
+  - [x] Handle checkout (alert "Checkout coming soon" for now)
+  - [x] Use max-w-2xl mx-auto container
+- [x] Test: Navigate to /cart with empty cart
+- [x] Test: Add items from menu and navigate to /cart
+- [x] Test: Verify all cart items display
+- [x] Test: Change quantity and verify total recalculates
+- [x] Test: Remove item and verify it disappears
+- [x] Test: Verify total calculation is correct
+- [x] Test: Verify cart persists across navigation
+- [x] Test: Click checkout and verify alert
+
+## Phase 4: Checkout Flow
+
+### Step 14: Checkout API Endpoint
+- [x] Create `app/api/checkout/route.ts`:
+  - [x] Export async POST handler
+  - [x] Parse request JSON: items, currency, customer
+  - [x] Validate input: items not empty, required fields, positive prices
+  - [x] Calculate subtotal (sum of price * quantity)
+  - [x] Set tax to 0
+  - [x] Set total = subtotal
+  - [x] Create order in database with items
+  - [x] Set status = PENDING
+  - [x] Set paymentStatus = PENDING
+  - [x] Save customer info if provided
+  - [x] Create Stripe checkout session (mode: "payment")
+  - [x] Build line_items from cart items
+  - [x] Set success_url to /receipt?order_id={ORDER_ID}
+  - [x] Set cancel_url to /cart?canceled=1
+  - [x] Include order_id in metadata
+  - [x] Update order with stripeSessionId
+  - [x] Return JSON: {url: session.url}
+  - [x] Add error handling (catch and return 500)
+  - [x] Add error logging
+- [x] Test: Create test script to POST to /api/checkout
+- [x] Test: Verify order created in database
+- [x] Test: Verify Stripe session created (check dashboard)
+- [x] Test: Verify response contains checkout URL
+- [x] Test: Try with invalid data and verify errors
+- [x] Test: Try with empty cart and verify error
+- [x] Test: Verify order has correct metadata
+
+### Step 15: Stripe Webhook Handler
+- [x] Create `app/api/stripe/webhook/route.ts`:
+  - [x] Export async POST handler
+  - [x] Get stripe-signature header
+  - [x] Get raw request body
+  - [x] Use stripe.webhooks.constructEvent to verify
+  - [x] Handle checkout.session.completed event:
+    - [x] Get order_id from session.metadata
+    - [x] Update order: paymentStatus = PAID
+    - [x] Set stripePaymentId = session.payment_intent
+  - [x] Return 400 for signature verification failures
+  - [x] Return 200 for unhandled event types
+  - [x] Add logging for all events
+  - [x] Add: export const config = { api: { bodyParser: false } }
+- [x] Test: Use Stripe CLI to forward webhooks
+- [x] Test: Trigger test checkout.session.completed event
+- [x] Test: Verify order paymentStatus updates to PAID
+- [x] Test: Verify order has stripePaymentId set
+- [x] Test: Try with invalid signature and verify 400 error
+- [x] Test: Check webhook logs in Stripe dashboard
+- [x] Test: Complete real checkout flow end-to-end
+
+### Step 16: Order Retrieval API
+- [x] Create `app/api/orders/[id]/route.ts`:
+  - [x] Export async GET handler
+  - [x] Accept params: {id: string}
+  - [x] Query database: findUnique by id
+  - [x] Include items relation
+  - [x] If not found: return 404 JSON error
+  - [x] If found: return order with items
+  - [x] Format response: id, createdAt, status, paymentStatus, currency, totals, customer, items
+- [x] Test: Create test order in database
+- [x] Test: GET /api/orders/[test-order-id]
+- [x] Test: Verify response contains order and items
+- [x] Test: Verify totals are correct
+- [x] Test: Try with invalid ID and verify 404
+- [x] Test: Try with missing ID and verify error handling
+- [x] Test: Verify items array is included
+
+### Step 17: Receipt Page Implementation
+- [x] Create `app/(public)/receipt/page.tsx` (static shell)
+- [x] Create `components/ReceiptPage.tsx`:
+  - [x] Mark with "use client"
+  - [x] Import useSearchParams to get order_id
+  - [x] Add state: loading, order, error
+  - [x] useEffect to fetch order from /api/orders/[id]
+  - [x] Render loading state (spinner)
+  - [x] Render error state (message + "Back to Menu" button)
+  - [x] When loaded, render:
+  - [x] Success checkmark icon (green)
+  - [x] "Order Confirmed!" heading
+  - [x] Order ID (small text)
+  - [x] Payment status badge (green if PAID)
+  - [x] Order status badge
+  - [x] Customer info (if available)
+  - [x] Items list (quantity, name, line total)
+  - [x] Subtotal
+  - [x] Tax
+  - [x] Total (large, bold)
+  - [x] "Continue Shopping" button to /menu
+  - [x] Use centered card layout (max-w-2xl)
+  - [x] Use success colors (green)
+- [x] Test: Complete checkout and redirect to receipt
+- [x] Test: Verify order loads and displays correctly
+- [x] Test: Verify all order details are accurate
+- [x] Test: Try with invalid order_id and verify error
+- [x] Test: Test loading state (throttle network)
+- [x] Test: Verify payment/order status badges
+- [x] Test: Verify "Continue Shopping" link works
+
+### Step 18: Integrate Checkout Flow
+- [x] Update `components/CartPage.tsx`:
+  - [x] Add state: isCheckoutLoading (boolean)
+  - [x] Create handleCheckout async function:
+    - [x] Set isCheckoutLoading = true
+    - [x] Prepare items payload from cart
+    - [x] POST to /api/checkout with items and currency
+    - [x] Get response with Stripe checkout URL
+    - [x] Redirect: window.location.href = url
+    - [x] Handle errors: show error message to user
+    - [x] Finally: set isCheckoutLoading = false
+  - [x] Update "Checkout" button:
+    - [x] Disable when loading or cart empty
+    - [x] Show loading spinner when isCheckoutLoading
+    - [x] Show "Processing..." text when loading
+  - [x] Add error display above checkout button
+- [x] Update `components/MenuClient.tsx`:
+  - [x] Wire up DishModal onAddToCart to useCart().addItem
+  - [x] Show success feedback when item added (or just close modal)
+- [x] Test: END TO END FLOW:
+  - [x] Browse menu and add items to cart
+  - [x] Navigate to cart page
+  - [x] Click "Checkout" button
+  - [x] Verify redirect to Stripe checkout page
+  - [x] Complete test payment (4242 4242 4242 4242)
+  - [x] Verify redirect to receipt page
+  - [x] Verify order shows as PAID in database
+  - [x] Verify cart still intact
+  - [x] Test error handling: disconnect network and try checkout
+  - [x] Verify loading state during checkout
+
+## Phase 5: Admin Dashboard
+
+### Step 19: Admin Authentication Utilities
+- [x] Create `lib/auth.ts`:
+  - [x] Import jose for JWT (SignJWT, jwtVerify)
+  - [x] Define Role type: "owner" | "manager" | "kitchen"
+  - [x] Define Session type: {name: string, role: Role}
+  - [x] Set COOKIE_NAME = "adm_sess"
+  - [x] Get SECRET from AUTH_COOKIE_SECRET env (Uint8Array)
+  - [x] Create parseAdminKeys() function:
+    - [x] Parse ADMIN_KEYS env: "alice:key1,bob:key2"
+    - [x] Return Record<string, string> (name -> key)
+  - [x] Create validateAdminKey(name, key) function:
+    - [x] Get keys from parseAdminKeys()
+    - [x] Return true if keys[name] === key
+  - [x] Create async createSession(name) function:
+    - [x] Determine role from name (kitchen -> kitchen, else manager)
+    - [x] Create JWT with {name, role}, expiry 7d
+    - [x] Set httpOnly cookie
+    - [x] Use next/headers cookies()
+  - [x] Create async getSession() function:
+    - [x] Get cookie value
+    - [x] Verify JWT
+    - [x] Return {name, role} or null
+    - [x] Catch errors and return null
+  - [x] Create destroySession() function to clear cookie
+- [x] Test: Call parseAdminKeys() and verify parsing
+- [x] Test: Test validateAdminKey with correct/incorrect keys
+- [x] Test: Test createSession and verify cookie set
+- [x] Test: Test getSession and verify session retrieved
+- [x] Test: Test with expired/invalid tokens
+- [x] Test: Test destroySession and verify cookie cleared
+
+### Step 20: Admin Login Page
+- [x] Create `app/(admin)/admin/login/page.tsx`:
+  - [x] Create server component
+  - [x] Check session first with getSession()
+  - [x] If logged in: redirect to /admin
+  - [x] Render client login form component
+- [x] Create `components/AdminLoginForm.tsx`:
+  - [x] Mark with "use client"
+  - [x] Add form fields: name (text), key (password)
+  - [x] Add state: name, key, isLoading, error
+  - [x] Create submit handler:
+    - [x] POST to /api/admin/login
+    - [x] Body: {name, key}
+    - [x] On success: redirect to /admin
+    - [x] On error: show error message
+  - [x] Style: centered form card (max-w-sm)
+  - [x] Add primary button styling
+  - [x] Show error message in red
+- [x] Create `app/api/admin/login/route.ts`:
+  - [x] Export async POST handler
+  - [x] Parse request JSON: {name, key}
+  - [x] Import validateAdminKey, createSession
+  - [x] Validate credentials
+  - [x] If valid: call createSession(name) and return success
+  - [x] If invalid: return 401 error
+  - [x] Return JSON with redirect URL on success
+- [x] Test: Navigate to /admin/login
+- [x] Test: Try invalid credentials and verify error
+- [x] Test: Try valid credentials from ADMIN_KEYS env
+- [x] Test: Verify redirect to /admin
+- [x] Test: Check cookies and verify session cookie set
+- [x] Test: Try with empty fields and verify validation
+- [x] Test: Verify loading state during submission
+
+### Step 21: Admin Layout with Session Guard
+- [x] Create `app/(admin)/admin/layout.tsx`:
+  - [x] Create server component
+  - [x] Import getSession from lib/auth
+  - [x] Check session at top
+  - [x] If no session: redirect to /admin/login
+  - [x] Get session name and role
+  - [x] Render admin header:
+    - [x] Title "Admin Dashboard"
+    - [x] Welcome message with session.name
+    - [x] Logout button (form POST to /api/admin/logout)
+  - [x] Render AdminTabs component
+  - [x] Render children
+- [x] Create `components/AdminTabs.tsx`:
+  - [x] Mark with "use client"
+  - [x] Use usePathname to get current path
+  - [x] Render tabs:
+    - [x] "Current Orders" -> /admin/current
+    - [x] "Completed Orders" -> /admin/completed
+  - [x] Apply active tab styling
+  - [x] Use next/link for navigation
+- [x] Create `app/api/admin/logout/route.ts`:
+  - [x] Export POST handler
+  - [x] Import destroySession
+  - [x] Call destroySession()
+  - [x] Redirect to /admin/login
+- [x] Create `app/(admin)/admin/page.tsx`:
+  - [x] Redirect to /admin/current
+- [x] Test: Navigate to /admin without login
+- [x] Test: Verify redirect to login
+- [x] Test: Login successfully
+- [x] Test: Verify redirect to /admin/current
+- [x] Test: Verify admin header shows with username
+- [x] Test: Click tabs and verify navigation
+- [x] Test: Verify active tab is highlighted
+- [x] Test: Click logout and verify redirect + session cleared
+- [x] Test: Try accessing /admin again
+
+### Step 22: Current Orders Page
+- [x] Create `app/(admin)/admin/current/page.tsx`:
+  - [x] Create server component
+  - [x] Import prisma client
+  - [x] Query orders:
+    - [x] Where status in [PENDING, PREPARING]
+    - [x] OrderBy createdAt desc
+    - [x] Include items relation
+  - [x] Render table with columns:
+    - [x] Order Time (formatted timestamp)
+    - [x] Items (summarized: "2x Pasta, 1x Salad")
+    - [x] Customer (name if available)
+    - [x] Total (formatted price)
+    - [x] Payment Status (badge)
+    - [x] Order Status (current status badge)
+    - [x] Action (form button)
+  - [x] Action button logic:
+    - [x] If PENDING: "Start Preparing" -> PREPARING
+    - [x] If PREPARING: "Mark Complete" -> COMPLETED
+    - [x] Form POSTs to /api/admin/status
+  - [x] Status badge colors:
+    - [x] PENDING: yellow/amber
+    - [x] PREPARING: blue
+    - [x] PAID: green
+    - [x] PENDING payment: gray
+  - [x] Empty state: "No current orders"
+- [x] Test: Seed database with test orders
+- [x] Test: Navigate to /admin/current
+- [x] Test: Verify only PENDING/PREPARING orders show
+- [x] Test: Verify all order details display
+- [x] Test: Click "Start Preparing" on PENDING order
+- [x] Test: Verify status updates correctly
+- [x] Test: Verify order moves through workflow
+- [x] Test: When COMPLETED, verify it disappears
+- [x] Test: Test with no current orders
+
+### Step 23: Completed Orders Page
+- [x] Create `app/(admin)/admin/completed/page.tsx`:
+  - [x] Create server component
+  - [x] Query orders:
+    - [x] Where status = COMPLETED
+    - [x] OrderBy createdAt desc
+    - [x] Include items relation
+    - [x] Limit to last 50 orders
+  - [x] Render table:
+    - [x] Order Time (formatted)
+    - [x] Order ID (truncated, with copy button)
+    - [x] Items summary
+    - [x] Customer
+    - [x] Total
+    - [x] Payment Status badge
+    - [x] Completed At
+  - [x] No action buttons (orders are complete)
+  - [x] Empty state: "No completed orders yet"
+  - [x] Style with muted colors (lower urgency)
+  - [x] Add green checkmark icons
+  - [x] Use green badge for completed status
+- [x] Test: Complete some orders through workflow
+- [x] Test: Navigate to /admin/completed
+- [x] Test: Verify completed orders appear
+- [x] Test: Verify orders sorted correctly (newest first)
+- [x] Test: Verify order details are accurate
+- [x] Test: Test with large number of orders (scrolling)
+- [x] Test: Verify PENDING/PREPARING orders don't appear
+- [x] Test: Test empty state with no completed orders
+
+### Step 24: Order Status Update API
+- [x] Create `app/api/admin/status/route.ts`:
+  - [x] Export async POST handler
+  - [x] Import getSession from lib/auth
+  - [x] Verify admin session exists
+  - [x] If no session: return 401 Unauthorized
+  - [x] Parse request (accept JSON or FormData)
+  - [x] Get orderId and newStatus
+  - [x] Validate newStatus is valid OrderStatus enum
+  - [x] Query database: findUnique to verify order exists
+  - [x] Update status to newStatus
+  - [x] Update updatedAt automatically
+  - [x] If form submission: redirect to referring page or /admin/current
+  - [x] If JSON request: return updated order
+  - [x] Error handling:
+    - [x] Order not found: 404
+    - [x] Invalid status: 400
+    - [x] Database errors: 500
+- [x] Test: Login as admin
+- [x] Test: POST to /api/admin/status with DevTools
+- [x] Test: Verify order status updates in database
+- [x] Test: Test from current orders page form buttons
+- [x] Test: Verify redirects work after update
+- [x] Test: Try without auth and verify 401
+- [x] Test: Try with invalid order ID and verify 404
+- [x] Test: Try with invalid status and verify 400
+- [x] Test: Verify updatedAt timestamp changes
+
+## Phase 6: UI Components & Polish
+
+### Step 25: UI Component Library
+- [x] Create `components/ui/Button.tsx`:
+  - [x] Define props: children, variant, size, disabled, onClick, type
+  - [x] Variants: primary (black bg), secondary (white bg, border), danger (red bg)
+  - [x] Sizes: sm, md, lg
+  - [x] Add disabled state styling
+  - [x] Add proper TypeScript types
+- [x] Create `components/ui/Badge.tsx`:
+  - [x] Define props: children, variant
+  - [x] Variants: success (green), warning (yellow), info (blue), default (gray)
+  - [x] Style: small pill shape with appropriate colors
+- [x] Create `components/ui/Card.tsx`:
+  - [x] Define props: children, className (optional)
+  - [x] Style: white background, border, rounded corners, padding
+  - [x] Add shadow on hover
+- [x] Create `components/Header.tsx`:
+  - [x] Load config for restaurant name and logo
+  - [x] Render: logo, restaurant name, navigation links (Home, Menu, Cart)
+  - [x] Add cart icon with item count badge
+  - [x] Make responsive (hamburger menu on mobile - optional for MVP)
+- [x] Create `components/Footer.tsx`:
+  - [x] Load config for contact info and hours
+  - [x] Display: restaurant name, address, phone, email
+  - [x] Add hours summary
+  - [x] Add social links placeholders
+  - [x] Add copyright year
+- [x] Update `app/layout.tsx`:
+  - [x] Import Header and Footer
+  - [x] Wrap children with Header and Footer
+- [x] Test: Verify Button component renders all variants
+- [x] Test: Test disabled states
+- [x] Test: Verify Badge shows correct colors
+- [x] Test: Check Card applies proper styling
+- [x] Test: Verify Header appears on all pages
+- [x] Test: Verify cart icon shows correct count
+- [x] Test: Check Footer displays config data
+- [x] Test: Test responsive layout on mobile
+- [x] Test: Verify components accept className
+
+### Step 26: Cart Icon with Live Count
+ - [x] Create `components/CartIcon.tsx`:
+  - [x] Mark with "use client"
+  - [x] Import useCart hook
+  - [x] Calculate total item count (sum of quantities)
+  - [x] Render shopping cart icon (🛒 or lucide-react)
+  - [x] Add badge with count (only show if count > 0)
+  - [x] Link to /cart
+  - [x] Badge styling:
+    - [x] Small circle in top-right of icon
+    - [x] Red/primary background
+    - [x] White text
+    - [x] Position absolute
+- [x] Update `components/Header.tsx`:
+  - [x] Import CartIcon
+  - [x] Replace cart link with CartIcon component
+  - [x] Position in header navigation
+- [x] Test: Navigate to menu and add items
+- [x] Test: Verify cart icon count updates immediately
+- [x] Test: Add multiple quantities and verify count
+- [x] Test: Remove items and verify count decreases
+- [x] Test: Clear cart and verify badge disappears
+- [x] Test: Click cart icon and verify navigates to /cart
+- [x] Test: Test across different pages
+- [x] Test: Refresh page and verify count loads
+
+### Step 27: Environment Variables Validation
+- [x] Update/Create `lib/env.ts`:
+  - [x] Import Zod
+  - [x] Create environment schema with validation:
+    - [x] STRIPE_SECRET_KEY: string, starts with "sk_"
+    - [x] STRIPE_WEBHOOK_SECRET: string, starts with "whsec_"
+    - [x] SITE_URL: string, URL format, no trailing slash
+    - [x] DATABASE_URL: string, non-empty
+    - [x] ADMIN_KEYS: string, format "name:key,name:key"
+    - [x] AUTH_COOKIE_SECRET: string, min 32 characters
+  - [x] Parse and validate process.env
+  - [x] Export typed env object
+  - [x] If validation fails: log clear error messages
+  - [x] Throw error to prevent app startup
+  - [x] Create helper to validate ADMIN_KEYS format:
+    - [x] Ensure each pair has name:key format
+    - [x] Ensure no duplicates
+    - [x] Ensure keys are not empty
+- [x] Update files to import from lib/env:
+  - [x] `lib/stripe.ts`
+  - [x] `lib/auth.ts`
+  - [x] `app/api/checkout/route.ts`
+  - [x] `app/api/stripe/webhook/route.ts`
+- [x] Test: Remove a required env var and verify error
+- [x] Test: Add invalid STRIPE_SECRET_KEY format
+- [x] Test: Add AUTH_COOKIE_SECRET less than 32 chars
+- [x] Test: Add invalid ADMIN_KEYS format
+- [x] Test: With all valid vars, verify app starts
+- [x] Test: Check TypeScript autocomplete for env variables
+
+### Step 28: Error Boundaries and Loading States
+- [x] Create `components/ErrorBoundary.tsx`:
+  - [x] Use React Error Boundary pattern
+  - [x] Define props: children, fallback component
+  - [x] Catch errors and display friendly message
+  - [x] Add "Try Again" button to reset error
+  - [x] Log errors to console in development
+- [x] Create `components/Loading.tsx`:
+  - [x] Create reusable loading spinner component
+  - [x] Center with restaurant branding color
+  - [x] Add size prop (sm, md, lg)
+- [x] Create `app/error.tsx`:
+  - [x] Handle client-side errors
+  - [x] Show friendly error message
+  - [x] Add "Go Home" and "Try Again" buttons
+  - [x] Log error details
+- [x] Create `app/not-found.tsx`:
+  - [x] Create custom 404 page
+  - [x] Use restaurant branding
+  - [x] Add "Menu" and "Home" navigation buttons
+  - [x] Add friendly message
+- [x] Update components with loading states:
+  - [x] `CartPage.tsx` - add loading state if needed(optional)
+  - [x] `ReceiptPage.tsx` - ensure spinner exists
+  - [x] Admin pages - add loading states for data fetching
+- [x] Update components with error handling:
+  - [x] Add try-catch in checkout flow
+  - [x] Add error handling in cart operations
+  - [x] Add error toast/message components(optional)
+- [x] Test: Trigger JavaScript error and verify boundary catches it
+- [x] Test: Navigate to invalid route and verify 404 page
+- [x] Test: Test checkout with network offline
+- [x] Test: Test receipt page loading state
+- [x] Test: Verify loading spinners match branding
+- [x] Test: Test error recovery flows (try again buttons)
+- [x] Test: Verify errors are logged in console
+
+### Step 29: SEO and Metadata
+- [x] Update `app/layout.tsx` metadata:
+  - [x] Title template: "{page} | {restaurant name}"
+  - [x] Description from config or default
+  - [x] OpenGraph tags (title, description, type: website)
+  - [x] Twitter card
+  - [x] Favicon links
+- [x] Update `app/(public)/page.tsx` metadata:
+  - [x] Title: "Home"
+  - [x] Description: tagline + location
+- [x] Update `app/(public)/menu/page.tsx` metadata:
+  - [x] Title: "Menu"
+  - [x] Description: "Browse our menu"
+  - [x] OpenGraph image: hero or menu preview image
+- [x] Update `app/(public)/cart/page.tsx` metadata:
+  - [x] Title: "Cart"
+  - [x] Add noindex, nofollow
+- [x] Update `app/(public)/receipt/page.tsx` metadata:
+  - [x] Title: "Order Receipt"
+  - [x] Add noindex, nofollow
+- [x] Create `public/robots.txt`:
+  - [x] Allow all except /admin and /api
+  - [x] Disallow: /admin/*, /api/*, /cart, /receipt
+- [x] Create `app/sitemap.ts`:
+  - [x] Export default function returning sitemap array
+  - [x] Include: /, /menu
+  - [x] Use SITE_URL from env
+  - [x] Add last modified dates
+- [x] Add `public/favicon.ico`:
+  - [x] Use restaurant logo or generic icon
+- [x] Update all pages with proper heading hierarchy:
+  - [x] Ensure h1, h2, h3 are semantic
+  - [x] Only one h1 per page
+- [x] Test: Check page source and verify meta tags
+- [x] Test: Use browser SEO extension to validate
+- [x] Test: Verify OpenGraph tags with debugger tool
+- [x] Test: Check /robots.txt is accessible
+- [x] Test: Check /sitemap.xml is generated
+- [x] Test: Verify favicon appears in browser tab
+- [x] Test: Test with social media preview tools
+- [x] Test: Verify heading hierarchy is semantic
+
+### Step 30: Form Validation and User Feedback
+- [x] Create `lib/utils/validation.ts`:
+  - [x] Export validateEmail(email: string): boolean
+  - [x] Export validatePhone(phone: string): boolean
+  - [x] Export validateQuantity(qty: number): boolean (1-99)
+  - [x] Export validatePrice(price: number): boolean (positive integer)
+  - [x] Export getErrorMessage(error: unknown): string
+- [x] Create `components/ui/Toast.tsx`:
+  - [x] Simple toast notification component
+  - [x] Props: message, type ("success" | "error" | "info"), onClose
+  - [x] Auto-dismiss after 3 seconds
+  - [x] Position: top-right, fixed
+  - [x] Add slide-in animation
+- [x] Create `lib/hooks/useToast.ts`:
+  - [x] Custom hook to manage toast notifications
+  - [x] Return: showToast(message, type), ToastContainer component
+  - [x] Queue multiple toasts
+- [x] Update `components/DishModal.tsx`:
+  - [x] Validate quantity before adding to cart
+  - [x] Show error if quantity invalid
+  - [x] Disable button while adding (N/A; add is instant)
+- [x] Update `components/CartPage.tsx`:
+  - [x] Validate quantities on change
+  - [x] Show error for invalid values
+  - [x] Show success toast when updating quantity
+  - [x] Confirm before removing items
+- [x] Update `components/AdminLoginForm.tsx`:
+  - [x] Validate name and key not empty
+  - [x] Show specific error messages
+  - [x] Disable submit while loading
+- [x] Add loading states to all buttons during async operations
+- [x] Create `components/ui/ConfirmDialog.tsx`:
+  - [x] Modal confirmation dialog
+  - [x] Props: isOpen, title, message, onConfirm, onCancel
+  - [x] Use for destructive actions (delete cart item)
+- [x] Test: Test form validation on all forms
+- [x] Test: Try submitting with invalid data
+- [x] Test: Test toast notifications appear and auto-dismiss
+- [x] Test: Test multiple toasts at once
+- [x] Test: Test confirm dialog before cart item removal
+- [x] Test: Verify loading states during async operations
+- [x] Test: Test all validation edge cases
+- [x] Test: Verify error messages are user-friendly
+
+### Step 31: Responsive Design Polish
+- [x] Update `components/Header.tsx`:
+  - [x] Mobile: hamburger menu
+  - [x] Desktop: full navigation
+  - [x] Scale logo appropriately
+  - [x] Ensure cart icon always visible
+- [x] Update `app/(public)/page.tsx`:
+  - [x] Hero: full height on mobile
+  - [x] Grid: 1 col mobile, 2 col tablet, 3 col desktop
+  - [x] Ensure proper image aspect ratios
+- [x] Update Menu page components:
+  - [x] CategoryChips: horizontal scroll on mobile
+  - [x] MenuGrid: 1 col mobile, 2 col tablet, 3-4 col desktop
+  - [x] DishModal: full screen mobile, centered desktop
+- [x] Update `components/CartPage.tsx`:
+  - [x] Stack items vertically on mobile
+  - [x] Smaller thumbnails on mobile
+  - [x] Sticky checkout button on mobile
+  - [x] Full-width container mobile, max-width desktop
+- [x] Update `components/ReceiptPage.tsx`:
+  - [x] Full-width card on mobile
+  - [x] Centered card on desktop
+  - [x] Readable font sizes on all devices
+- [x] Update Admin pages:
+  - [x] Tables: horizontal scroll on mobile
+  - [x] Tabs: full width on mobile
+  - [x] Forms: full width inputs on mobile
+- [x] Update `app/globals.css`:
+  - [x] Add mobile-first responsive breakpoints
+  - [x] Add touch target sizes (min-height: 44px)
+- [x] Test: Test on actual mobile device
+- [x] Test: Test at widths: 320px, 375px, 768px, 1024px, 1440px
+- [x] Test: Verify no horizontal scroll anywhere
+- [x] Test: Test touch interactions on mobile
+- [x] Test: Verify text is readable without zooming
+- [x] Test: Test hamburger menu functionality
+- [x] Test: Verify images don't break layout
+- [x] Test: Test forms are usable on mobile
+- [x] Test: Verify modals work on small screens
+- [x] Test: Check admin tables scroll properly
+
+## Phase 7: Performance & Security
+
+### Step 32: Performance Optimization
+- [x] Update all Image components:
+  - [x] Use Next.js Image component everywhere
+  - [x] Add proper width/height props
+  - [x] Use priority for above-fold images
+  - [x] Add placeholder="blur" for better UX
+  - [x] Optimize image formats (WebP)
+- [x] Create `next.config.js`:
+  - [x] Configure image optimization
+  - [x] Set formats: ['image/webp']
+  - [x] Configure deviceSizes
+  - [x] Configure imageSizes
+- [x] Implement code splitting:
+  - [x] Identify large components to lazy load
+  - [x] DishModal: use dynamic import
+  - [x] Admin components: dynamic import
+  - [x] Add loading states for lazy components
+- [x] Update admin pages for database optimization:
+  - [x] Add pagination (limit queries to 50)
+  - [x] Select only needed fields
+  - [x] Add database indexes
+- [x] Update `prisma/schema.prisma`:
+  - [x] Add @@index([status]) to Order model
+  - [x] Add @@index([createdAt]) to Order model
+  - [x] Run: `npx prisma migrate dev --name add_indexes`
+- [x] Update checkout API:
+  - [x] Add request rate limiting (simple in-memory)
+  - [x] Add response caching where appropriate
+- [x] Install @next/bundle-analyzer:
+  - [x] Add to package.json
+  - [x] Configure in next.config.js
+  - [x] Add "analyze" script
+- [ ] Test: Run Lighthouse audit on all pages
+- [ ] Test: Target scores: Performance >90, Accessibility >95
+- [ ] Test: Check bundle size with analyzer
+- [ ] Test: Test image loading performance
+- [ ] Test: Verify lazy loading works correctly
+- [ ] Test: Test with slow 3G network throttling
+- [ ] Test: Verify database queries are fast
+- [ ] Test: Check Time to First Byte (TTFB)
+- [ ] Test: Verify no layout shift (CLS)
+- [ ] Test: Test Core Web Vitals
+
+### Step 33: Security Hardening
+- [x] Create `lib/middleware/rateLimit.ts`:
+  - [x] Simple in-memory rate limiter
+  - [x] Track requests by IP
+  - [x] Limit: 100 requests per 15 minutes per IP
+  - [x] Return 429 Too Many Requests if exceeded
+- [x] Apply rate limiting to sensitive endpoints:
+  - [x] `/api/checkout`
+  - [x] `/api/admin/login`
+  - [x] `/api/admin/status`
+- [x] Create `lib/utils/sanitize.ts`:
+  - [x] sanitizeString: remove HTML tags, trim
+  - [x] sanitizeEmail: validate and normalize
+  - [x] sanitizeId: allow only alphanumeric and hyphens
+- [x] Update all API routes:
+  - [x] Sanitize inputs before database operations
+- [x] Create `lib/csrf.ts`:
+  - [x] Generate CSRF token
+  - [x] Verify token
+- [x] Update admin forms:
+  - [x] Add CSRF token to forms
+  - [x] Verify token on submission
+- [x] Update `next.config.js`:
+  - [x] Add security headers:
+    - [x] X-Content-Type-Options: nosniff
+    - [x] X-Frame-Options: DENY
+    - [x] X-XSS-Protection: 1; mode=block
+    - [x] Referrer-Policy: strict-origin-when-cross-origin
+- [x] Verify .env in .gitignore
+- [x] Update .env.example without real values
+- [x] Verify all Prisma queries use parameterized queries
+- [x] Never use raw SQL with user input
+- [x] Add query logging in development
+- [x] Update `lib/auth.ts`:
+  - [x] Add session rotation on sensitive actions
+  - [x] Add session timeout (7 days max)
+  - [x] Verify secure cookie flags in production
+- [x] Test: Test rate limiting - make 100+ rapid requests
+- [x] Test: Test XSS prevention - try injecting HTML
+- [x] Test: Test SQL injection - try SQL in form inputs
+- [x] Test: Verify security headers in production
+- [x] Test: Test CSRF protection on admin forms
+- [x] Test: Verify no secrets exposed in browser
+- [x] Test: Test session timeout and rotation
+- [x] Test: Run security audit: npm audit
+- [x] Test: Test with OWASP ZAP or similar tool
+- [x] Test: Verify error messages don't leak sensitive info
+
+## Phase 8: Testing & Quality Assurance
+
+### Step 34: End-to-End Testing Setup
+- [x] Install Playwright:
+  - [x] `npm install -D @playwright/test`
+  - [x] `npx playwright install`
+- [x] Create `playwright.config.ts`:
+  - [x] Set base URL: http://localhost:3000
+  - [x] Set test directory: tests/e2e
+  - [x] Configure browsers: chromium, firefox, webkit
+  - [x] Enable screenshot on failure
+  - [x] Enable video on first retry
+- [x] Create `tests/e2e/customer-flow.spec.ts`:
+  - [x] Test: Visit home page
+  - [x] Test: Navigate to menu
+  - [x] Test: Filter by category
+  - [x] Test: Click a dish
+  - [x] Test: Add to cart with quantity 2
+  - [x] Test: View cart
+  - [x] Test: Update quantity
+  - [x] Test: Remove an item
+  - [x] Test: Proceed to checkout
+  - [x] Test: Verify redirect to Stripe (mock in test env)
+- [x] Create `tests/e2e/admin-flow.spec.ts`:
+  - [x] Test: Navigate to /admin (verify redirect to login)
+  - [ ] Test: Login with test credentials
+  - [ ] Test: View current orders
+  - [ ] Test: Update order status
+  - [ ] Test: View completed orders
+  - [ ] Test: Logout
+- [x] Create `tests/e2e/receipt-flow.spec.ts`:
+  - [x] Test: Create test order in database
+  - [x] Test: Navigate to receipt with order ID
+  - [x] Test: Verify order details display
+  - [ ] Test: Verify payment status
+- [x] Create `tests/helpers/setup.ts`:
+  - [x] Database seeding for tests
+  - [x] Test data cleanup
+  - [ ] Mock Stripe webhooks
+- [x] Add npm scripts to package.json:
+  - [x] "test:e2e": "playwright test"
+  - [x] "test:e2e:ui": "playwright test --ui"
+  - [x] "test:e2e:headed": "playwright test --headed"
+- [ ] Test: Run all E2E tests: npm run test:e2e
+- [ ] Test: Verify customer flow completes
+- [ ] Test: Verify admin flow completes
+- [ ] Test: Verify tests clean up after themselves
+- [ ] Test: Run tests in CI environment
+- [ ] Test: Verify screenshots captured on failures
+- [ ] Test: Test with different browsers
+- [ ] Test: Verify test database is isolated from dev
+
+## Phase 9: Deployment & Production
+
+-### Step 35: Deployment Configuration
+- [x] Create `vercel.json`:
+  - [x] Set buildCommand: "prisma generate && next build"
+  - [x] Configure environment variables (references)
+  - [x] Set regions: ["sfo1"]
+- [x] Create `.vercelignore`:
+  - [x] Add node_modules
+  - [x] Add .env.local
+  - [x] Add .next
+  - [x] Add prisma/dev.db
+- [x] Update `package.json` scripts:
+  - [x] Add "vercel-build": "prisma generate && prisma migrate deploy && next build"
+  - [x] Add "postinstall": "prisma generate"
+- [x] Create `DEPLOYMENT.md`:
+  - [x] Prerequisites section (Vercel, Stripe, Turso accounts)
+  - [x] Environment variables setup instructions
+  - [x] Database migration commands
+  - [x] Stripe webhook configuration steps
+  - [x] Domain setup instructions
+  - [x] Testing production build locally
+  - [x] Deployment steps
+  - [x] Post-deployment verification checklist
+  - [x] Troubleshooting common issues
+- [x] Update `README.md`:
+  - [x] Project overview
+  - [x] Features list
+  - [x] Tech stack
+  - [x] Local development setup
+  - [x] Environment variables reference
+  - [x] Deployment instructions (link to DEPLOYMENT.md)
+  - [x] Configuration guide (restaurant.config.json, menu.json)
+  - [x] Cloning instructions for new restaurants
+- [x] Create deployment checklist:
+  - [ ] Link Git repository to Vercel project (framework: Next.js, root: `site/`)
+  - [ ] Confirm `vercel.json` and `.vercelignore` exist in repo
+  - [ ] Set all environment variables in Vercel (Preview and Production): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL` (no trailing slash), `DATABASE_URL`, `ADMIN_KEYS`, `AUTH_COOKIE_SECRET`
+  - [ ] Provision production database (Turso/Neon/PlanetScale/Vercel Postgres) and update `DATABASE_URL`
+  - [ ] Ensure Prisma migrations are committed under `prisma/migrations/`
+  - [ ] Run database migrations in production (`npx prisma migrate deploy`) or via `vercel-build`
+  - [ ] Verify build command runs Prisma generate/migrate and Next build (`vercel-build` script)
+  - [ ] Create Stripe webhook endpoint at `https://YOUR_DOMAIN/api/stripe/webhook` for `checkout.session.completed`
+  - [ ] Set `STRIPE_WEBHOOK_SECRET` in Vercel from Stripe Dashboard
+  - [ ] Test webhook delivery using Stripe CLI or dashboard test events
+  - [ ] Add custom domain in Vercel and point DNS
+  - [ ] Set `SITE_URL` to final https domain (no trailing slash)
+  - [ ] Verify SSL certificate is active on Vercel
+  - [ ] Deploy to a preview environment and validate basic pages (`/`, `/menu`, `/cart`)
+  - [ ] Promote to production once preview checks pass
+  - [ ] Test checkout end-to-end with test card `4242 4242 4242 4242`
+  - [ ] Verify order appears in admin and payment status is PAID
+  - [ ] Verify `/receipt` page renders correct totals and items
+  - [ ] Review Vercel build/runtime logs for errors
+  - [ ] Enable error monitoring (optional: Sentry) and verify events
+  - [ ] Monitor initial orders and Stripe dashboard after launch
+- [x] Test: Build production locally: npm run build
+- [x] Test: Build production locally: npm run build
+- [ ] Test: Test production build: npm start
+- [ ] Test: Verify all pages work in production mode
+- [ ] Test: Test with production Stripe keys
+- [ ] Test: Deploy to Vercel preview environment
+- [ ] Test: Test preview deployment thoroughly
+- [ ] Test: Configure production environment variables
+- [ ] Test: Deploy to production
+- [ ] Test: Run smoke tests on production URL
+- [ ] Test: Verify Stripe webhook works in production
+
+## Phase 10: Documentation & Handoff
+
+### Step 36: Documentation and Handoff
+- [x] Create `docs/ARCHITECTURE.md`:
+  - [x] Project structure overview
+  - [x] Data flow diagrams (text-based)
+  - [x] Authentication system explanation
+  - [x] Payment flow documentation
+  - [x] Order lifecycle explanation
+  - [x] State management approach
+  - [x] API endpoints reference
+  - [x] Database schema explanation
+  - [x] Configuration system documentation
+- [x] Create `docs/CUSTOMIZATION.md`:
+  - [x] Updating restaurant.config.json guide
+  - [x] Adding menu items to menu.json
+  - [x] Replacing images in /public/images
+  - [x] Changing color theme instructions
+  - [x] Modifying layout components
+  - [x] Adding new menu categories
+  - [x] Customizing email templates (future)
+  - [x] Adding analytics tracking
+- [x] Create `docs/API.md`:
+  - [x] Document POST /api/checkout:
+  - [x] Purpose
+  - [x] Request format
+  - [x] Response format
+  - [x] Error codes
+  - [x] Example requests
+  - [x] Document POST /api/stripe/webhook:
+  - [x] Purpose and configuration
+  - [x] Event types handled
+  - [x] Security considerations
+  - [x] Document GET /api/orders/[id]:
+  - [x] Purpose
+  - [x] Request/response format
+  - [x] Error codes
+  - [x] Document POST /api/admin/login:
+  - [x] Authentication requirements
+  - [x] Request/response format
+  - [x] Document POST /api/admin/logout
+  - [x] Document POST /api/admin/status:
+  - [x] Authentication requirements
+  - [x] Valid status transitions
+- [x] Create `docs/TROUBLESHOOTING.md`:
+  - [x] Stripe webhook not working
+  - [x] Orders not updating status
+  - [x] Images not loading
+  - [x] Admin login failing
+  - [x] Database connection issues
+  - [x] Environment variable problems
+  - [x] Build failures
+  - [x] Runtime errors
+- [x] Create `CONTRIBUTING.md`:
+  - [x] Code style guide
+  - [x] Branch naming conventions
+  - [x] Commit message format
+  - [x] Pull request process
+  - [x] Testing requirements
+- [x] Create `CHANGELOG.md`:
+  - [x] Version 1.0.0 MVP features
+  - [x] Future roadmap items
+  - [x] Breaking changes section
+- [x] Add `LICENSE` file:
+  - [x] Choose appropriate license (MIT recommended)
+  - [x] Add license text
+- [x] Create video walkthrough script (optional):
+  - [x] Project overview (2 min)
+  - [x] Local setup (5 min)
+  - [x] Customization guide (5 min)
+  - [x] Deployment (5 min)
+  - [x] Admin usage (3 min)
+- [ ] Test documentation:
+  - [ ] Have someone unfamiliar follow README
+  - [ ] Verify they can set up locally
+  - [ ] Verify they can customize config
+  - [ ] Verify they can deploy
+  - [ ] Review all documentation for clarity
+  - [ ] Check all links work
+  - [ ] Verify code examples are correct
+  - [ ] Spell check all documentation
+  - [ ] Verify documentation matches current code
+- [x] Create GitHub issue templates (optional):
+  - [x] Bug report template
+  - [x] Feature request template
+  - [x] Question template
+
+## Final Verification
+
+### Complete System Test
+- [ ] Fresh clone and setup test:
+  - [ ] Clone repository to new directory
+  - [ ] Follow README setup instructions
+  - [ ] Verify all dependencies install
+  - [ ] Verify database setup works
+  - [ ] Verify dev server starts
+- [ ] Complete customer journey test:
+  - [ ] Browse home page
+  - [ ] Navigate to menu
+  - [ ] Filter by categories
+  - [ ] Add multiple items to cart
+  - [ ] View cart and modify items
+  - [ ] Complete checkout with test payment
+  - [ ] View receipt
+  - [ ] Verify order appears in admin dashboard
+- [ ] Complete admin workflow test:
+  - [ ] Login to admin
+  - [ ] View current orders
+  - [ ] Update order status (PENDING -> PREPARING)
+  - [ ] Update order status (PREPARING -> COMPLETED)
+  - [ ] View completed orders
+  - [ ] Logout and verify session cleared
+- [ ] Cross-browser testing:
+  - [ ] Test in Chrome
+  - [ ] Test in Firefox
+  - [ ] Test in Safari
+  - [ ] Test in Edge
+- [ ] Mobile device testing:
+  - [ ] Test on iOS device
+  - [ ] Test on Android device
+  - [ ] Verify touch interactions
+  - [ ] Verify responsive layout
+- [ ] Performance audit:
+  - [ ] Run Lighthouse on all pages
+  - [ ] Verify performance scores >90
+  - [ ] Verify accessibility scores >95
+  - [ ] Check bundle sizes
+- [ ] Security audit:
+  - [ ] Run npm audit
+  - [ ] Verify no critical vulnerabilities
+  - [ ] Test rate limiting
+  - [ ] Verify CSRF protection
+  - [ ] Check security headers
+- [ ] Production deployment test:
+  - [ ] Deploy to production
+  - [ ] Verify all environment variables set
+  - [ ] Test Stripe webhook in production
+  - [ ] Complete test order in production
+  - [ ] Monitor for errors
+  - [ ] Verify SSL certificate
+- [ ] Documentation review:
+  - [ ] All documentation complete
+  - [ ] All links functional
+  - [ ] Code examples tested
+  - [ ] Screenshots/diagrams added where helpful
+
+## Post-Launch
+
+### Monitoring & Maintenance
+- [ ] Set up error monitoring (Sentry or similar - optional)
+- [ ] Set up uptime monitoring (optional)
+- [ ] Set up analytics (Google Analytics or similar - optional)
+- [ ] Monitor Stripe dashboard for orders
+- [ ] Monitor application logs
+- [ ] Create backup strategy for database
+- [ ] Document maintenance procedures
+- [ ] Create runbook for common issues
+ - [x] Document maintenance procedures
+ - [x] Create runbook for common issues
+
+### Future Enhancements (Optional)
+- [ ] CLI generator for cloning (`npm run clone`)
+- [ ] Email order confirmations (Resend/SMTP)
+- [ ] Auto-refresh admin every 10-15s
+- [ ] Analytics exports (CSV) from orders
+- [ ] Optional tips line + tax calculation
+- [ ] Upgrade auth to magic-link (A2 variant)
+- [ ] Add order modification before preparing
+- [ ] Add customer order history
+- [ ] Add loyalty program
+- [ ] Add multi-language support
+- [ ] Add order notifications (SMS/push)
+
+---
+
+## Project Completion Criteria
+
+The project is considered complete when:
+- [ ] All checkboxes in Phases 1-10 are complete
+- [ ] All tests pass (E2E and manual)
+- [ ] Application is deployed to production
+- [ ] Documentation is complete and accurate
+- [ ] At least one successful test order completed end-to-end
+- [ ] Admin dashboard is functional and tested
+- [ ] All security measures are implemented
+- [ ] Performance targets are met
+- [ ] Code is committed to version control
+- [ ] README and deployment docs are finalized
+
+---
+
+**Total Tasks:** 500+ individual checklist items
+**Estimated Timeline:** 4-6 weeks for single developer (MVP)
+**Tech Stack:** Next.js 14, Prisma, SQLite/Turso, Stripe, Tailwind CSS

@@ -1,0 +1,14 @@
+{
+  "buildCommand": "prisma generate && next build",
+  "regions": ["sfo1"],
+  "env": {
+    "STRIPE_SECRET_KEY": "@stripe_secret_key",
+    "STRIPE_WEBHOOK_SECRET": "@stripe_webhook_secret",
+    "SITE_URL": "@site_url",
+    "DATABASE_URL": "@database_url",
+    "ADMIN_KEYS": "@admin_keys",
+    "AUTH_COOKIE_SECRET": "@auth_cookie_secret"
+  }
+}
+
+

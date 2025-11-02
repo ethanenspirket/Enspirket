@@ -1,0 +1,36 @@
+[
+  {
+    "id": "app1",
+    "category": "Appetizers",
+    "name": "Garlic Bread",
+    "price": 599,
+    "desc": "Toasted baguette with garlic butter and herbs.",
+    "image": "/images/garlic-bread.svg"
+  },
+  {
+    "id": "app2",
+    "category": "Appetizers",
+    "name": "Tomato Soup",
+    "price": 799,
+    "desc": "Creamy tomato basil soup.",
+    "image": "/images/tomato-soup.svg"
+  },
+  {
+    "id": "main1",
+    "category": "Mains",
+    "name": "Margherita Pizza",
+    "price": 1499,
+    "desc": "Classic pizza with fresh mozzarella and basil.",
+    "image": "/images/margherita.svg"
+  },
+  {
+    "id": "main2",
+    "category": "Mains",
+    "name": "Pasta Alfredo",
+    "price": 1399,
+    "desc": "Fettuccine tossed in creamy alfredo sauce.",
+    "image": "/images/alfredo.svg"
+  }
+]
+
+
