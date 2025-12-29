@@ -21,11 +21,11 @@ function getVariantClasses(variant: ButtonVariant, disabled: boolean): string {
   }
   switch (variant) {
     case "primary":
-      return "bg-black text-white hover:bg-gray-900 border-black";
+      return "bg-[rgb(var(--color-primary))] text-white hover:opacity-90 border-[rgb(var(--color-primary))]";
     case "secondary":
-      return "bg-white text-black border-gray-300 hover:bg-gray-50";
+      return "bg-white text-[rgb(var(--color-primary))] border-[rgb(var(--color-primary))]/30 hover:bg-gray-50";
     case "danger":
-      return "bg-red-600 text-white hover:bg-red-700 border-red-600";
+      return "bg-[rgb(var(--color-accent))] text-white hover:opacity-90 border-[rgb(var(--color-accent))]";
   }
 }
 
@@ -49,7 +49,7 @@ export function Button({
   type = "button",
   className = "",
 }: ButtonProps) {
-  const base = "inline-flex items-center justify-center rounded-md border transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black disabled:opacity-70";
+  const base = "inline-flex items-center justify-center rounded-md border transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[rgb(var(--color-primary))] disabled:opacity-70";
   const computed = `${base} ${getVariantClasses(variant, disabled)} ${getSizeClasses(size)} ${className}`;
   return (
     <button type={type} onClick={onClick} disabled={disabled} className={computed}>

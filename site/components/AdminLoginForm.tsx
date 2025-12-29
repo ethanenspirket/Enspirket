@@ -48,6 +48,8 @@ export default function AdminLoginForm() {
             id="admin-name"
             name="name"
             className="w-full rounded border px-3 py-2"
+            autoComplete="username"
+            suppressHydrationWarning
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
@@ -60,6 +62,8 @@ export default function AdminLoginForm() {
             id="admin-key"
             name="key"
             className="w-full rounded border px-3 py-2"
+            autoComplete="current-password"
+            suppressHydrationWarning
             value={key}
             onChange={(e) => setKey(e.target.value)}
             required

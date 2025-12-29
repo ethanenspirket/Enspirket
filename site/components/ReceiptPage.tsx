@@ -83,53 +83,62 @@ export default function ReceiptPage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-12">
-      <div className="rounded-xl border p-6">
-        <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-500 text-white">✓</div>
+      <div className="rounded-xl border border-zinc-200 bg-white shadow-lg p-6 sm:p-8">
+        <div className="mb-6 flex items-center gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-500 text-white shadow-md">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
           <div>
-            <h1 className="text-2xl font-bold">Order Confirmed!</h1>
-            <p className="text-sm text-zinc-600">Order ID: {order.id}</p>
+            <h1 className="text-3xl font-bold text-zinc-900">Order Confirmed!</h1>
+            <p className="text-sm text-zinc-600 mt-1">Order ID: {order.id}</p>
           </div>
         </div>
 
-        <div className="mb-4 flex gap-2">
-          <span className={`rounded-full px-2 py-1 text-xs ${isPaid ? "bg-green-100 text-green-700" : "bg-zinc-100 text-zinc-700"}`}>
+        <div className="mb-6 flex gap-2">
+          <span className={`rounded-full px-3 py-1 text-xs font-medium ${isPaid ? "bg-green-100 text-green-700" : "bg-zinc-100 text-zinc-700"}`}>
             {order.paymentStatus}
           </span>
-          <span className="rounded-full bg-zinc-100 px-2 py-1 text-xs text-zinc-700">{order.status}</span>
+          <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-700">{order.status}</span>
         </div>
 
         {order.customer?.name || order.customer?.email ? (
-          <div className="mb-4 text-sm text-zinc-700">
-            {order.customer.name ? <div>Name: {order.customer.name}</div> : null}
-            {order.customer.email ? <div>Email: {order.customer.email}</div> : null}
+          <div className="mb-6 p-4 rounded-lg bg-zinc-50 border border-zinc-200 text-sm text-zinc-700 space-y-1">
+            {order.customer.name ? <div><span className="font-medium">Name:</span> {order.customer.name}</div> : null}
+            {order.customer.email ? <div><span className="font-medium">Email:</span> {order.customer.email}</div> : null}
           </div>
         ) : null}
 
-        <ul className="mb-4 divide-y rounded border">
-          {order.items.map((it) => (
-            <li key={it.id} className="flex items-center justify-between p-3 text-sm">
-              <div>
-                <span className="font-medium">{it.quantity}× {it.name}</span>
-              </div>
-              <div>{formatPrice(it.unitPrice * it.quantity)}</div>
-            </li>
-          ))}
-        </ul>
+        <div className="mb-6">
+          <h2 className="text-lg font-semibold text-zinc-900 mb-3">Order Items</h2>
+          <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200">
+            {order.items.map((it) => (
+              <li key={it.id} className="flex items-center justify-between p-4 text-sm hover:bg-zinc-50 transition-colors">
+                <div>
+                  <span className="font-medium text-zinc-900">{it.quantity}× {it.name}</span>
+                </div>
+                <div className="font-semibold text-zinc-900">{formatPrice(it.unitPrice * it.quantity)}</div>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-        <div className="space-y-1">
+        <div className="mb-6 rounded-lg border border-zinc-200 bg-zinc-50 p-4 space-y-2">
           <div className="flex justify-between text-sm text-zinc-700">
-            <span>Subtotal</span><span>{formatPrice(order.subtotal)}</span>
+            <span>Subtotal</span><span className="font-medium">{formatPrice(order.subtotal)}</span>
           </div>
           <div className="flex justify-between text-sm text-zinc-700">
-            <span>Tax</span><span>{formatPrice(order.tax)}</span>
+            <span>Tax</span><span className="font-medium">{formatPrice(order.tax)}</span>
           </div>
-          <div className="flex justify-between text-lg font-semibold">
+          <div className="border-t border-zinc-300 pt-2 mt-2 flex justify-between text-lg font-bold text-[rgb(var(--color-primary))]">
             <span>Total</span><span>{formatPrice(order.total)}</span>
           </div>
         </div>
 
-        <a href="/menu" className="mt-6 inline-block btn-primary">Continue Shopping</a>
+        <a href="/menu" className="inline-block w-full sm:w-auto rounded-md bg-[rgb(var(--color-primary))] px-6 py-3 text-white font-semibold text-center hover:opacity-90 transition-opacity shadow-md hover:shadow-lg">
+          Continue Shopping
+        </a>
       </div>
     </div>
   );

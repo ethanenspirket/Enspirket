@@ -19,12 +19,18 @@ enum PaymentStatus {
   FAILED
 }
 
+enum OrderType {
+  DINE_IN
+  TAKE_OUT
+}
+
 model Order {
   id              String         @id @default(cuid())
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   status          OrderStatus    @default(PENDING)
   paymentStatus   PaymentStatus  @default(PENDING)
+  orderType       OrderType?
   stripeSessionId String?        @unique
   stripePaymentId String?
   currency        String
@@ -48,6 +54,29 @@ model OrderItem {
   unitPrice Int
   quantity  Int
   imageUrl  String?
+}
+
+
+model MenuItem {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  name      String
+  category  String
+  price     Int
+  desc      String
+  image     String
+
+  @@index([category])
+  @@index([name])
+}
+
+model MenuCategory {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  name      String   @unique
+
+  @@index([name])
 }
 
 

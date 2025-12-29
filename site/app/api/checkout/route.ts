@@ -15,6 +15,7 @@ type CheckoutBody = {
   items: CheckoutItem[];
   currency?: string; // e.g. "usd"
   customer?: { name?: string; email?: string };
+  orderType?: "DINE_IN" | "TAKE_OUT";
 };
 
 export async function POST(req: Request) {
@@ -66,6 +67,7 @@ export async function POST(req: Request) {
       data: {
         status: "PENDING",
         paymentStatus: "PENDING",
+        orderType: body.orderType ?? null,
         currency,
         subtotal,
         tax,

@@ -4,6 +4,9 @@ import "./globals.css";
 import { loadConfig } from "@/lib/config";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { CartProvider } from "@/lib/hooks/useCart";
+import { ToastProvider } from "@/lib/hooks/useToast";
+import PreviewBanner from "@/components/PreviewBanner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -63,9 +66,14 @@ export default function RootLayout({
         <style>{`:root{--color-primary:${hexToRgb(cfg.theme.primary)};--color-accent:${hexToRgb(cfg.theme.accent)};--color-bg:${hexToRgb(cfg.theme.background)};}`}</style>
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <Header />
-        <main className="min-h-screen">{children}</main>
-        <Footer cfg={cfg} />
+        <PreviewBanner />
+        <ToastProvider>
+          <CartProvider>
+            <Header />
+            <main className="min-h-screen">{children}</main>
+            <Footer cfg={cfg} />
+          </CartProvider>
+        </ToastProvider>
       </body>
     </html>
   );

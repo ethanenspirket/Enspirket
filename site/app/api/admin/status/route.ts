@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { sanitizeId, sanitizeString } from "@/lib/utils/sanitize";
 import { checkRate } from "@/lib/middleware/rateLimit";
 import { verifyCsrfToken } from "@/lib/csrf";
+import { cookies } from "next/headers";
 
 const VALID_STATUSES = new Set(["PENDING", "PREPARING", "COMPLETED"]);
 
@@ -39,7 +40,10 @@ export async function POST(req: Request) {
     }
   }
 
-  if (!verifyCsrfToken(csrf)) {
+  // Prefer cookie via Next's cookies() API; fallback to header-based verify
+  const jar = await cookies();
+  const cookieToken = jar.get("csrf_token")?.value || null;
+  if (!(csrf && cookieToken && csrf === cookieToken) && !verifyCsrfToken(csrf, req.headers.get("cookie"))) {
     return NextResponse.json({ error: "Invalid CSRF token" }, { status: 403 });
   }
 

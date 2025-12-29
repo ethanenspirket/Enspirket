@@ -1,27 +1,28 @@
-import fs from "fs";
-import path from "path";
+import { prisma } from "@/lib/prisma";
 import { MenuItem } from "@/lib/types";
 
-export function loadMenu(customFilePath?: string): MenuItem[] {
-  const defaultPath = path.join(process.cwd(), "data", "menu.json");
-  const filePath = customFilePath ?? defaultPath;
-
-  if (!fs.existsSync(filePath)) {
-    throw new Error(`Menu file not found at ${filePath}`);
-  }
-
-  try {
-    const raw = fs.readFileSync(filePath, "utf8");
-    const parsed = JSON.parse(raw);
-    return parsed as MenuItem[];
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    throw new Error(`Failed to load menu: ${message}`);
-  }
+export async function loadMenu(): Promise<MenuItem[]> {
+  const records = await prisma.menuItem.findMany({
+    orderBy: [{ category: "asc" }, { name: "asc" }],
+  });
+  return records.map((r) => ({
+    id: r.id,
+    name: r.name,
+    category: r.category,
+    price: r.price,
+    desc: r.desc,
+    image: r.image,
+  }));
 }
 
-export function listCategories(items?: MenuItem[], customFilePath?: string): string[] {
-  const data = items ?? loadMenu(customFilePath);
+export async function listCategories(items?: MenuItem[]): Promise<string[]> {
+  // Prefer explicit categories when available in DB
+  const cats = await prisma.menuCategory.findMany({ orderBy: { name: "asc" } });
+  if (cats.length > 0) {
+    return cats.map((c) => c.name);
+  }
+  // Fallback: derive from items (or load menu if not provided)
+  const data = items ?? (await loadMenu());
   const set = new Set<string>();
   for (const item of data) {
     set.add(item.category);

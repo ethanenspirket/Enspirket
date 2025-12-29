@@ -10,6 +10,10 @@ export function getRateStore(): Map<string, RateRecord> {
 }
 
 export function checkRate(ip: string, limit = 100): boolean {
+  // Disable rate limiting in non-production to avoid interfering with local dev and retries
+  if (process.env.NODE_ENV !== "production") {
+    return true;
+  }
   const store = getRateStore();
   const now = Date.now();
   const rec = store.get(ip);

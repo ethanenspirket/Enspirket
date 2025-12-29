@@ -1,3 +1,5 @@
-export { default } from "../../../current/loading";
+export default function Loading() {
+  return <p className="text-sm text-zinc-600">Loading current orders…</p>;
+}
 
 

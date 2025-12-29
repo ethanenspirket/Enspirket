@@ -25,10 +25,12 @@ export default function MenuClient({ items, categories }: Props) {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-2">Our Menu</h1>
-      <p className="text-sm text-zinc-600 mb-4">{filtered.length} items</p>
+      <div className="mb-8 md:mb-12 lg:mb-16">
+        <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-2 md:mb-3 lg:mb-4 text-[rgb(var(--color-primary))]">Our Menu</h1>
+        <p className="text-sm md:text-base lg:text-lg text-zinc-600">{filtered.length} {filtered.length === 1 ? 'item' : 'items'} available</p>
+      </div>
 
-      <div className="mb-6">
+      <div className="mb-8 md:mb-12 lg:mb-16">
         <CategoryChips
           categories={categories}
           selected={selectedCategory}

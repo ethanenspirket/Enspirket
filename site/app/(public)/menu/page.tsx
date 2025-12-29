@@ -4,9 +4,9 @@ import type { Metadata } from "next";
 
 export const revalidate = false;
 
-export default function MenuPage() {
-  const items = loadMenu();
-  const categories = listCategories(items);
+export default async function MenuPage() {
+  const items = await loadMenu();
+  const categories = await listCategories(items);
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <MenuClient items={items} categories={categories} />

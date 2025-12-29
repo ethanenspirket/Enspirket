@@ -30,6 +30,15 @@ export default function AdminTabs() {
       >
         Completed Orders
       </Link>
+      <Link
+        href="/admin/menu"
+        className={cx(
+          "rounded px-3 py-1",
+          isCurrent("/admin/menu") && "bg-black text-white"
+        )}
+      >
+        Menu
+      </Link>
     </nav>
   );
 }

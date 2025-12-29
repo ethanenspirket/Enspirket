@@ -1,15 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getClientCsrfToken } from "@/lib/client-csrf";
 
 export default function StatusForm({ orderId, nextStatus, label }: { orderId: string; nextStatus: string; label: string }) {
   const [csrf, setCsrf] = useState("");
 
   useEffect(() => {
-    fetch("/api/csrf")
-      .then((r) => r.json())
-      .then((j) => setCsrf(String(j.token || "")))
-      .catch(() => {});
+    getClientCsrfToken().then(setCsrf).catch(() => {});
   }, []);
 
   return (

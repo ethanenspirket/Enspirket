@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type CartItem = {
   id: string;
@@ -16,7 +16,19 @@ function isBrowser() {
   return typeof window !== "undefined";
 }
 
-export function useCart() {
+type CartContextValue = {
+  items: CartItem[];
+  addItem: (item: CartItem) => void;
+  updateQuantity: (id: string, quantity: number) => void;
+  removeItem: (id: string) => void;
+  clearCart: () => void;
+  total: number;
+  isHydrated: boolean;
+};
+
+const CartContext = createContext<CartContextValue | null>(null);
+
+function useLocalCart(): CartContextValue {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
 
@@ -70,6 +82,17 @@ export function useCart() {
   const total = useMemo(() => items.reduce((sum, i) => sum + i.price * i.quantity, 0), [items]);
 
   return { items, addItem, updateQuantity, removeItem, clearCart, total, isHydrated };
+}
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  const value = useLocalCart();
+  return createElement(CartContext.Provider, { value }, children);
+}
+
+export function useCart(): CartContextValue {
+  const ctx = useContext(CartContext);
+  if (ctx) return ctx;
+  return useLocalCart();
 }
 
 

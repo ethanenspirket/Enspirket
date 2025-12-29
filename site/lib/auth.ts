@@ -67,7 +67,13 @@ export async function getSession(): Promise<Session | null> {
 
 export async function destroySession(): Promise<void> {
   const jar = await cookies();
-  jar.set(COOKIE_NAME, "", { path: "/", maxAge: 0 });
+  jar.set(COOKIE_NAME, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
 }
 
 
